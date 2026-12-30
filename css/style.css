@@ -1,0 +1,380 @@
+/* ==========================================================
+   Metas 2027 — caderno pautado, mobile first
+   Todas as medidas verticais são múltiplas de --line-h (32px)
+   para o texto cair exatamente sobre as linhas da folha.
+   ========================================================== */
+
+:root {
+  --line-h: 32px;
+
+  /* Tema claro: papel branco, linhas azul-claro */
+  --paper: #ffffff;
+  --line: #cddcf2;
+  --margin: #e88a8a;
+  --text: #1b1b1b;
+  --muted: #5f6670;
+  --accent: #2b5fd9;
+  --danger: #c0392b;
+
+  --ui: #ffffff;
+  --ui-text: #1b1b1b;
+  --ui-line: #d6d6d6;
+}
+
+/* Tema escuro: papel preto, linhas e letras em cinza/branco */
+[data-theme="dark"] {
+  --paper: #000000;
+  --line: #2c2c2c;
+  --margin: #4a4a4a;
+  --text: #f2f2f2;
+  --muted: #a6a6a6;
+  --accent: #e6e6e6;
+  --danger: #ff7b7b;
+
+  --ui: #111111;
+  --ui-text: #f2f2f2;
+  --ui-line: #3a3a3a;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html,
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--text);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  min-height: 100dvh;
+  padding-top: env(safe-area-inset-top);
+}
+
+/* ---------- Topo ---------- */
+
+.topbar {
+  position: sticky;
+  top: env(safe-area-inset-top);
+  z-index: 5;
+  height: calc(var(--line-h) * 2);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 20px 0 64px;
+  background: var(--paper);
+}
+
+.app-title {
+  margin: 0;
+  font-size: 20px;
+  line-height: var(--line-h);
+  font-weight: 700;
+}
+
+.date-btn {
+  height: var(--line-h);
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  line-height: calc(var(--line-h) - 2px);
+  cursor: pointer;
+}
+
+/* ---------- Folha pautada ---------- */
+
+.paper {
+  position: relative;
+  min-height: calc(100dvh - 64px - env(safe-area-inset-top));
+  padding: 0 20px 140px 64px;
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent 31px,
+    var(--line) 31px,
+    var(--line) 32px
+  );
+}
+
+/* margem vertical, como num caderno */
+.paper::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 48px;
+  width: 1px;
+  background: var(--margin);
+  pointer-events: none;
+}
+
+.category {
+  margin: var(--line-h) 0 0;
+  font-size: 22px;
+  line-height: var(--line-h);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.empty {
+  margin: var(--line-h) 0 0;
+  font-size: 16px;
+  line-height: var(--line-h);
+  color: var(--muted);
+}
+
+/* ---------- Metas ---------- */
+
+.goal-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 18px;
+  line-height: var(--line-h);
+  text-align: left;
+  cursor: pointer;
+}
+
+.dash {
+  flex: none;
+  width: 12px;
+}
+
+.goal-title {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Expansão: a linha de grade vai de 0fr a 1fr, empurrando as metas de baixo */
+.detail-wrap {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.7s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.goal.open .detail-wrap {
+  grid-template-rows: 1fr;
+}
+
+.detail {
+  min-height: 0;
+  overflow: hidden;
+  padding-left: 20px;
+}
+
+.detail-text {
+  margin: 0;
+  font-size: 16px;
+  line-height: var(--line-h);
+  color: var(--muted);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* cursor de "caneta" enquanto a descrição é escrita */
+.caret {
+  display: inline-block;
+  width: 2px;
+  height: 1em;
+  margin-left: 2px;
+  vertical-align: -0.15em;
+  background: var(--text);
+  animation: blink 1s steps(1) infinite;
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+.detail-actions {
+  line-height: var(--line-h);
+}
+
+.link-btn {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: 14px;
+  line-height: var(--line-h);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.link-btn.danger {
+  color: var(--danger);
+}
+
+/* ---------- Botão + ---------- */
+
+.fab {
+  position: fixed;
+  right: 20px;
+  bottom: calc(20px + env(safe-area-inset-bottom));
+  z-index: 10;
+  width: 58px;
+  height: 58px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--paper);
+  font-size: 32px;
+  line-height: 1;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+  cursor: pointer;
+}
+
+/* ---------- Sheets (formulário e configurações) ---------- */
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.sheet {
+  display: grid;
+  gap: 14px;
+  width: 100%;
+  max-width: 520px;
+  max-height: 90dvh;
+  overflow: auto;
+  padding: 20px 20px calc(20px + env(safe-area-inset-bottom));
+  border: 1px solid var(--ui-line);
+  border-radius: 18px 18px 0 0;
+  background: var(--ui);
+  color: var(--ui-text);
+}
+
+@media (min-width: 640px) {
+  .overlay {
+    align-items: center;
+  }
+
+  .sheet {
+    border-radius: 18px;
+  }
+}
+
+.sheet h2 {
+  margin: 0;
+  font-size: 20px;
+}
+
+.sheet label {
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.sheet input:not([type="radio"]):not([type="file"]),
+.sheet textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--ui-line);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ui-text);
+  font: inherit;
+  font-size: 16px; /* 16px evita zoom automático no iOS/WebView */
+}
+
+.sheet input:focus,
+.sheet textarea:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.sheet textarea {
+  resize: vertical;
+}
+
+.theme-group {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--ui-line);
+  border-radius: 12px;
+}
+
+.theme-group legend {
+  padding: 0 6px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.theme-group label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 16px;
+  color: var(--ui-text);
+}
+
+.theme-group input[type="radio"] {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent);
+}
+
+.actions {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+}
+
+.actions.column {
+  flex-direction: column;
+}
+
+.btn {
+  min-width: 120px;
+  padding: 12px 16px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--accent);
+  color: var(--paper);
+  font: inherit;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.actions.column .btn {
+  width: 100%;
+}
+
+.btn.ghost {
+  background: transparent;
+  color: var(--ui-text);
+  border: 1px solid var(--ui-line);
+}

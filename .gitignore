@@ -1,0 +1,16 @@
+# Android: build e chave de assinatura (NUNCA versionar a chave)
+android/build/
+android/keystore/
+*.jks
+*.keystore
+keystore.properties
+*.apk
+*.idsig
+
+# sistema e editores
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+node_modules/
