@@ -28,7 +28,7 @@
   <!-- Nova meta -->
   <div class="overlay" id="overlay-add" hidden>
     <form class="sheet" id="form-add" autocomplete="off">
-      <h2>Nova meta</h2>
+      <h2 id="form-title">Nova meta</h2>
       <label>Categoria
         <input id="inp-category" list="category-list" required placeholder="Escolha ou digite uma categoria">
         <datalist id="category-list"></datalist>
@@ -39,7 +39,11 @@
       <label>Descrição detalhada
         <textarea id="inp-desc" rows="5" placeholder="Como, quando, por quê..."></textarea>
       </label>
-      <div class="actions">
+      <label class="check" id="field-done" hidden>
+        <input type="checkbox" id="inp-done"> Concluída
+      </label>
+      <div class="actions form-actions">
+        <button type="button" class="btn danger" id="btn-delete" hidden>Excluir</button>
         <button type="button" class="btn ghost" data-close>Cancelar</button>
         <button type="submit" class="btn">Salvar</button>
       </div>

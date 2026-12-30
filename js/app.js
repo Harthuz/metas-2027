@@ -6,6 +6,13 @@
   const TYPE_TICKS = 80;   // quantos "toques" a escrita leva no total
   const TYPE_TICK_MS = 30; // intervalo entre toques
 
+  // Gesto de riscar: vai-e-volta horizontal sobre a meta
+  const STRIKE = {
+    turnsNeeded: 3,  // quantas inversões de direção concluem a meta
+    minSwing: 28,    // amplitude mínima (px) entre duas inversões
+    maxVertical: 22, // se o dedo descer mais que isso, é rolagem, não riscar
+  };
+
   const $ = (sel) => document.querySelector(sel);
   const el = (tag, cls, text) => {
     const node = document.createElement(tag);
@@ -13,6 +20,8 @@
     if (text != null) node.textContent = text;
     return node;
   };
+  const reduceMotion = () =>
+    !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 
   // ---------- Dados ----------
 
@@ -38,6 +47,7 @@
           categoryId: g.categoryId,
           title: g.title.trim(),
           description: typeof g.description === 'string' ? g.description : '',
+          done: g.done === true,
         });
       }
     }
@@ -68,28 +78,56 @@
       : Date.now().toString(36) + Math.random().toString(36).slice(2);
 
   // Categoria é criada no momento em que a primeira meta dela é salva
-  function addGoal(categoryName, title, description) {
+  function ensureCategory(categoryName) {
     const name = categoryName.replace(/\s+/g, ' ').trim();
     let cat = state.categories.find((c) => c.name.toLowerCase() === name.toLowerCase());
     if (!cat) {
       cat = { id: uid(), name };
       state.categories.push(cat);
     }
-    state.goals.push({ id: uid(), categoryId: cat.id, title, description });
+    return cat;
+  }
+
+  // Categoria sem metas some da folha e da lista de sugestões
+  function pruneCategories() {
+    state.categories = state.categories.filter((c) =>
+      state.goals.some((g) => g.categoryId === c.id));
+  }
+
+  function addGoal(categoryName, title, description) {
+    const cat = ensureCategory(categoryName);
+    state.goals.push({ id: uid(), categoryId: cat.id, title, description, done: false });
     save();
     render();
+  }
+
+  function updateGoal(id, { categoryName, title, description, done }) {
+    const goal = state.goals.find((g) => g.id === id);
+    if (!goal) return;
+    goal.categoryId = ensureCategory(categoryName).id;
+    goal.title = title;
+    goal.description = description;
+    goal.done = done;
+    pruneCategories();
+    save();
+    render();
+  }
+
+  function setDone(id, done, animate = false) {
+    const goal = state.goals.find((g) => g.id === id);
+    if (!goal) return;
+    goal.done = done;
+    save();
+    render(animate ? id : null);
   }
 
   function removeGoal(id) {
     const goal = state.goals.find((g) => g.id === id);
     if (!goal) return;
-    if (!confirm(`Apagar a meta "${goal.title}"?`)) return;
+    if (!confirm(`Excluir a meta "${goal.title}"?`)) return;
 
     state.goals = state.goals.filter((g) => g.id !== id);
-    // categoria sem metas some da folha e da lista de sugestões
-    if (!state.goals.some((g) => g.categoryId === goal.categoryId)) {
-      state.categories = state.categories.filter((c) => c.id !== goal.categoryId);
-    }
+    pruneCategories();
     openIds.delete(id);
     save();
     render();
@@ -105,7 +143,8 @@
     typers.delete(id);
   }
 
-  function render() {
+  // animateId: meta recém-riscada, que deve tocar a animação de riscar
+  function render(animateId = null) {
     for (const t of typers.values()) clearTimeout(t);
     typers.clear();
 
@@ -116,34 +155,53 @@
       const goals = state.goals.filter((g) => g.categoryId === cat.id);
       if (!goals.length) continue;
       list.append(el('h2', 'category', cat.name));
-      for (const g of goals) list.append(renderGoal(g));
+      for (const g of goals) list.append(renderGoal(g, g.id === animateId));
     }
 
     $('#empty').hidden = state.goals.length > 0;
   }
 
-  function renderGoal(g) {
+  function renderGoal(g, animate) {
     const isOpen = openIds.has(g.id);
-    const item = el('div', 'goal' + (isOpen ? ' open' : ''));
+    const classes = ['goal'];
+    if (isOpen) classes.push('open');
+    if (g.done) classes.push('done');
+    if (animate && !reduceMotion()) classes.push('anim');
+    const item = el('div', classes.join(' '));
     item.dataset.id = g.id;
 
     const head = el('button', 'goal-head');
     head.type = 'button';
     head.setAttribute('aria-expanded', String(isOpen));
-    head.append(el('span', 'dash', '-'), el('span', 'goal-title', g.title));
-    head.addEventListener('click', () => toggle(g.id));
+
+    const title = el('span', 'goal-title', g.title);
+    title.append(el('span', 'strike'));
+    head.append(el('span', 'dash', '-'), title);
+
+    head.addEventListener('click', () => {
+      if (Date.now() - lastDragAt < 400) return; // o fim de um arrastar não abre a meta
+      toggle(g.id);
+    });
+    if (!g.done) bindStrikeGesture(head, item, g.id);
 
     const body = el('p', 'detail-text');
     // ao re-renderizar um item já aberto, mostra o texto completo sem animar
     body.textContent = isOpen ? g.description : '';
 
-    const del = el('button', 'link-btn danger', 'apagar meta');
-    del.type = 'button';
-    del.addEventListener('click', () => removeGoal(g.id));
+    const actions = el('div', 'detail-actions');
+    const edit = el('button', 'link-btn', 'editar');
+    edit.type = 'button';
+    edit.addEventListener('click', () => openForm(g.id));
+    actions.append(edit);
+    if (g.done) {
+      const undo = el('button', 'link-btn', 'desmarcar como concluída');
+      undo.type = 'button';
+      undo.addEventListener('click', () => setDone(g.id, false));
+      actions.append(undo);
+    }
 
     const detail = el('div', 'detail');
-    detail.append(body, el('div', 'detail-actions'));
-    detail.lastChild.append(del);
+    detail.append(body, actions);
 
     const wrap = el('div', 'detail-wrap');
     wrap.append(detail);
@@ -159,7 +217,7 @@
       p.replaceChildren();
       return;
     }
-    if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (reduceMotion()) {
       p.replaceChildren(text);
       return;
     }
@@ -202,6 +260,95 @@
     }
   }
 
+  // ---------- Gesto de riscar ----------
+
+  let lastDragAt = 0;
+
+  // Conta as inversões de direção horizontal. Cada inversão com amplitude suficiente
+  // vale uma "ida e volta". Ao atingir turnsNeeded, a meta é concluída.
+  function bindStrikeGesture(head, item, id) {
+    const strike = head.querySelector('.strike');
+    let g = null;
+
+    const setPreview = (p, animate) => {
+      strike.style.transition = animate ? 'transform 0.25s ease-out' : 'none';
+      strike.style.transform = `scaleX(${p})`;
+    };
+    const clearPreview = () => {
+      strike.style.transition = '';
+      strike.style.transform = '';
+    };
+
+    head.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      g = {
+        startX: e.clientX, startY: e.clientY,
+        lastX: e.clientX, dir: 0, extreme: e.clientX, turnX: e.clientX,
+        turns: 0, moved: false, active: true,
+      };
+    });
+
+    head.addEventListener('pointermove', (e) => {
+      if (!g || !g.active) return;
+      const x = e.clientX;
+      const y = e.clientY;
+
+      // rolagem vertical cancela o gesto
+      if (Math.abs(y - g.startY) > STRIKE.maxVertical && Math.abs(y - g.startY) > Math.abs(x - g.startX)) {
+        g.active = false;
+        setPreview(0, true);
+        return;
+      }
+
+      const dx = x - g.lastX;
+      g.lastX = x;
+      if (Math.abs(dx) < 2) return; // ignora tremor do dedo
+
+      if (Math.abs(x - g.startX) > 8) g.moved = true;
+
+      const sx = Math.sign(dx);
+      if (g.dir === 0) {
+        g.dir = sx;
+        g.extreme = x;
+        g.turnX = x;
+      } else if (sx === g.dir) {
+        g.extreme = x; // segue na mesma direção
+      } else {
+        // o dedo inverteu: conta se a ida anterior foi grande o bastante
+        if (Math.abs(g.extreme - g.turnX) >= STRIKE.minSwing) {
+          g.turns += 1;
+          g.turnX = g.extreme;
+        }
+        g.dir = sx;
+        g.extreme = x;
+      }
+
+      setPreview(Math.min(1, g.turns / STRIKE.turnsNeeded), false);
+    });
+
+    const finish = (completed) => {
+      if (!g) return;
+      const was = g;
+      g = null;
+      if (was.moved) lastDragAt = Date.now();
+      if (completed && was.turns >= STRIKE.turnsNeeded) {
+        clearPreview();
+        setDone(id, true, true);
+      } else {
+        setPreview(0, true);
+        setTimeout(clearPreview, 260);
+      }
+    };
+
+    head.addEventListener('pointerup', () => finish(true));
+    head.addEventListener('pointercancel', () => finish(false));
+    head.addEventListener('pointerleave', (e) => {
+      // dedo saiu da meta: não conclui, só cancela o gesto
+      if (e.pointerType !== 'mouse') return;
+      finish(false);
+    });
+  }
+
   // ---------- Overlays ----------
 
   const openOverlay = (sel) => { $(sel).hidden = false; };
@@ -219,28 +366,63 @@
     }
   });
 
-  // ---------- Nova meta ----------
+  // ---------- Formulário: nova meta e edição ----------
 
-  $('#btn-add').addEventListener('click', () => {
+  let editingId = null;
+
+  // goalId ausente = nova meta; presente = editar
+  function openForm(goalId = null) {
     const dl = $('#category-list');
     dl.replaceChildren(...state.categories.map((c) => {
       const opt = el('option');
       opt.value = c.name;
       return opt;
     }));
-    $('#form-add').reset();
+
+    const form = $('#form-add');
+    form.reset();
+    editingId = goalId;
+
+    const editing = goalId ? state.goals.find((g) => g.id === goalId) : null;
+    if (editing) {
+      const cat = state.categories.find((c) => c.id === editing.categoryId);
+      $('#inp-category').value = cat ? cat.name : '';
+      $('#inp-title').value = editing.title;
+      $('#inp-desc').value = editing.description;
+      $('#inp-done').checked = editing.done;
+    }
+    $('#form-title').textContent = editing ? 'Editar meta' : 'Nova meta';
+    $('#field-done').hidden = !editing;
+    $('#btn-delete').hidden = !editing;
+
     openOverlay('#overlay-add');
     $('#inp-category').focus();
-  });
+  }
+
+  $('#btn-add').addEventListener('click', () => openForm(null));
 
   $('#form-add').addEventListener('submit', (e) => {
     e.preventDefault();
-    const cat = $('#inp-category').value.trim();
+    const categoryName = $('#inp-category').value.trim();
     const title = $('#inp-title').value.trim();
-    const desc = $('#inp-desc').value.trim();
-    if (!cat || !title) return;
-    addGoal(cat, title, desc);
+    const description = $('#inp-desc').value.trim();
+    if (!categoryName || !title) return;
+
+    if (editingId) {
+      updateGoal(editingId, {
+        categoryName, title, description, done: $('#inp-done').checked,
+      });
+    } else {
+      addGoal(categoryName, title, description);
+    }
     closeOverlay($('#overlay-add'));
+  });
+
+  $('#btn-delete').addEventListener('click', () => {
+    if (!editingId) return;
+    const id = editingId;
+    closeOverlay($('#overlay-add'));
+    removeGoal(id);
   });
 
   // ---------- Data e tema ----------

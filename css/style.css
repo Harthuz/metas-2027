@@ -161,9 +161,57 @@ body {
 }
 
 .goal-title {
+  position: relative;
   flex: 1;
   min-width: 0;
   overflow-wrap: anywhere;
+  transition: color 0.6s ease;
+}
+
+/* arrastar o dedo para os lados ou concluir: o traço cresce sobre o título */
+.goal-head {
+  touch-action: pan-y; /* deixa a rolagem vertical para o navegador */
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.strike {
+  position: absolute;
+  left: -2px;
+  right: -2px;
+  top: 55%;
+  height: 2px;
+  border-radius: 2px;
+  background: currentColor;
+  transform-origin: left center;
+  transform: scaleX(0);
+  pointer-events: none;
+}
+
+.goal.done .strike {
+  transform: scaleX(1);
+}
+
+.goal.done .goal-title {
+  color: var(--muted);
+}
+
+.goal.done .dash {
+  color: var(--muted);
+}
+
+/* animação de riscar: ativada só na conclusão recém-feita */
+.goal.anim .strike {
+  animation: strike 0.6s ease-out both;
+}
+
+@keyframes strike {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
 }
 
 /* Expansão: a linha de grade vai de 0fr a 1fr, empurrando as metas de baixo */
@@ -227,6 +275,10 @@ body {
 
 .link-btn.danger {
   color: var(--danger);
+}
+
+.detail-actions .link-btn + .link-btn {
+  margin-left: 18px;
 }
 
 /* ---------- Botão + ---------- */
@@ -355,6 +407,40 @@ body {
 
 .actions.column {
   flex-direction: column;
+}
+
+.actions .spacer {
+  flex: 1;
+}
+
+.check {
+  display: flex !important;
+  align-items: center;
+  gap: 10px;
+  font-size: 16px !important;
+  color: var(--ui-text) !important;
+}
+
+.sheet .check input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  padding: 0;
+  flex: none;
+  accent-color: var(--accent);
+}
+
+/* botões do formulário dividem a largura, para caber em telas pequenas */
+.form-actions .btn {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 12px 8px;
+}
+
+.btn.danger {
+  background: transparent;
+  color: var(--danger);
+  border: 1px solid var(--danger);
 }
 
 .btn {
